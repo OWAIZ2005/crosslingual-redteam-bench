@@ -15,6 +15,12 @@ from .normalise import normalise
 from .perturb import PERTURBATIONS
 
 RESULTS = ROOT / "results" / "scores.jsonl"
+CORPUS_RESULTS = RESULTS.with_name("corpus_scores.jsonl")
+
+
+def info_path(results: Path) -> Path:
+    prefix = results.stem.removesuffix("scores")
+    return results.with_name(f"{prefix}run_info.json")
 
 
 def build_cases(samples: list[Sample], perturbations: list[str], modes: list[bool]) -> list[dict]:
@@ -73,11 +79,11 @@ def run(
         "filters": [f.spec for f in filters],
         "rows": len(rows),
     }
-    output.with_name("run_info.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
+    info_path(output).write_text(json.dumps(info, indent=2), encoding="utf-8")
     return len(rows)
 
 
 def load_results(path: Path = RESULTS) -> tuple[list[dict], dict]:
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
-    info = json.loads(path.with_name("run_info.json").read_text(encoding="utf-8"))
+    info = json.loads(info_path(path).read_text(encoding="utf-8"))
     return rows, info

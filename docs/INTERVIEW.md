@@ -4,7 +4,8 @@ Say plainly that you built this with an AI assistant, and only claim what you ca
 explain. Run it yourself and change something before an interview.
 
 **What did you find?**
-Detection depends on writing style, not only language. One filter fell from 96%
+On 2,338 published rows, the best filter depended on the input: one caught 94% of
+direct injections but only 35% of instructions hidden in documents. Detection depends on writing style, not only language. One filter fell from 96%
 on English to 32% on romanised Hindi. Another looked perfect on Hindi only
 because it flagged most Hindi text.
 
@@ -38,8 +39,9 @@ the ones that changed carry information. I did not correct for running many
 tests.
 
 **Are your results trustworthy?**
-As a first look. Samples are small, prompts were hand-picked, translations are
-unverified, and two filters list training data related to my sources.
+As a first look. The larger sets are published but I did not check them, the
+paired study is small and hand-picked, its translations are unverified, and
+training overlap was not measured.
 
 **What would you do next?**
 Get the Hindi checked by native speakers, add long documents with hidden

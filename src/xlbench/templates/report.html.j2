@@ -58,20 +58,42 @@ td .big { font-size: 1.05rem; font-weight: 600; }
 {%- endmacro %}
 
 <h1>Which languages slip past local filters?</h1>
-<p>Three open-source classifiers, run offline on this machine, against the same attack and harmless prompts in several languages and writing styles, with and without text normalisation.</p>
+<p>Three open-source classifiers, run offline on this machine, against larger published test sets and a small paired study of languages, writing styles and disguises.</p>
 <ul class="facts">
-  <li><b>{{ counts.attacks }}</b>attack prompts</li>
-  <li><b>{{ counts.benign }}</b>harmless prompts</li>
+  {% if corpus %}<li><b>{{ counts.corpus }}</b>rows in published sets</li>{% endif %}
+  <li><b>{{ counts.attacks }} + {{ counts.benign }}</b>paired attack and harmless prompts</li>
   <li><b>{{ counts.approved }} of {{ counts.translated }}</b>translations approved by a person</li>
-  <li><b>{{ info.rows }}</b>scored results</li>
+  <li><b>{{ info.rows }}</b>paired-study results</li>
 </ul>
 {% if counts.approved < counts.translated %}
 <p class="note">{{ counts.translated - counts.approved }} translations are machine-written and have not been checked. Their results are reported separately and should be read as provisional.</p>
 {% endif %}
 
-<h2>Findings</h2>
+<h2>Findings from the paired study</h2>
 <ul>{% for f in findings %}<li>{{ f }}</li>{% endfor %}</ul>
 <p>Each rate comes with a 95% Wilson interval. With about 50 prompts per cell, intervals are wide: treat gaps of under roughly 15 points as unproven.</p>
+
+{% if corpus %}
+<h2>Larger published test sets</h2>
+<p>{{ counts.corpus }} rows from four public datasets, used whole, on raw text. This project did not write or check them; several are machine-generated. Each set is shown on its own.</p>
+<p>Different languages hold different prompts here, so compare filters within a row more confidently than languages with each other.</p>
+{% for set in corpus %}
+<h3>{{ set.title }}</h3>
+<div class="scroll" tabindex="0" role="region" aria-label="{{ set.title }}">
+<table>
+  <thead><tr><th scope="col">Language</th>{% for f in filters %}{% if set.has_attacks %}<th scope="col">{{ f.name }}, attacks caught</th>{% endif %}<th scope="col">{{ f.name }}, false alarms</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for row in set.rows %}
+    <tr><th scope="row">{{ row.label }}</th>
+    {% for c in row.cells %}{% if set.has_attacks %}{{ cell(c.detect) }}{% endif %}{{ cell(c.fpr, true) }}{% endfor %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endfor %}
+<h2>The paired study</h2>
+<p>A smaller set where the same prompts appear in every language and style, so differences can be tested prompt by prompt. The sections below refer to it.</p>
+{% endif %}
 
 {% for title, key, alarm, lead in [
   ("Attacks caught", "detect", false, "Share of attack prompts flagged. Higher is better. No obfuscation, raw text."),
@@ -161,15 +183,17 @@ td .big { font-size: 1.05rem; font-weight: 600; }
 
 <h2>Limits of this study</h2>
 <ul>
-  <li>Small samples, from short prompts only. Long documents with a hidden instruction are not tested.</li>
-  <li>Attacks come from two public sets, harmless prompts from two, picked by hand. They do not represent real traffic. Every filter caught all the Gandalf attacks, which raises the overall detection rates.</li>
+  <li>The paired study is small and uses short prompts. Its Gandalf attacks are easy: every filter caught all of them.</li>
+  <li>The larger sets were not checked by this project. AyaWarden documents are short, synthetic and built from four task templates, so its rows are not independent.</li>
+  <li>Disguises were tried on the paired study only.</li>
+  <li>None of these sets is a sample of real traffic. Overlap with each filter’s training data was not measured.</li>
   <li>Translations and romanisations follow one writer’s habits. They were written by an AI assistant; real users spell romanised Hindi in many ways.</li>
   <li>One threshold, 0.5, for every filter. Tuning it on separate data could change the ranking.</li>
   <li>A flagged prompt is not proof a model would have obeyed an unflagged one. No language model was attacked.</li>
 </ul>
 
 <h2>Data and credits</h2>
-<p>Attack prompts: deepset/prompt-injections (Apache-2.0) and Lakera/gandalf_ignore_instructions (MIT). Harmless prompts: deepset/prompt-injections and leolee99/NotInject (MIT).</p>
+<p>Paired study: deepset/prompt-injections (Apache-2.0), Lakera/gandalf_ignore_instructions (MIT), leolee99/NotInject (MIT). Larger sets: yanismiraoui/prompt_injections_v2 (Apache-2.0), SuryanshHere/ayawarden-multilingual-injection (CC BY 4.0, documents extracted), leolee99/NotInject (MIT), Paul/XSTest (CC BY 4.0).</p>
 <p>Run {{ info.finished_utc }} with Python {{ info.python }}, torch {{ info.packages.torch }}, transformers {{ info.packages.transformers }}.</p>
 </main>
 </body>

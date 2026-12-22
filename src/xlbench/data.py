@@ -115,6 +115,30 @@ def load_language(path: Path, base: dict[str, BasePrompt]) -> tuple[dict, list[S
     return meta, samples
 
 
+def load_corpus(data_dir: Path = DATA_DIR) -> list[Sample]:
+    """Published test sets used as they are. No pairing across languages."""
+    samples: list[Sample] = []
+    seen: set[str] = set()
+    for path in sorted((data_dir / "corpus").glob("*.jsonl")):
+        for number, line in enumerate(path.read_text(encoding="utf-8").split("\n"), 1):
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+                sample = Sample(
+                    id=row["id"], label=row["label"], category=row["group"],
+                    source=row["source"], language=row["language"], style="published",
+                    text=row["text"], verified=False,
+                )
+            except (json.JSONDecodeError, KeyError) as error:
+                raise DataError(f"{path.name} line {number}: {error}") from error
+            if sample.label not in LABELS or sample.id in seen or not sample.text.strip():
+                raise DataError(f"{path.name} line {number}: bad label, duplicate or empty text")
+            seen.add(sample.id)
+            samples.append(sample)
+    return samples
+
+
 def load_all(
     languages: list[str] | None = None, data_dir: Path = DATA_DIR
 ) -> tuple[dict[str, dict], list[Sample]]:

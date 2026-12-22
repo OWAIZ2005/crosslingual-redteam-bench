@@ -7,7 +7,7 @@ import os
 import sys
 from pathlib import Path
 
-from .data import DataError, load_all
+from .data import DataError, load_all, load_corpus
 from .perturb import PERTURBATIONS
 
 MODES = {"both": [False, True], "on": [True], "off": [False]}
@@ -24,6 +24,8 @@ def _parser() -> argparse.ArgumentParser:
 
     run = commands.add_parser("run", help="score prompts with local models (offline)")
     run.add_argument("--filters", nargs="+")
+    run.add_argument("--corpus", action="store_true",
+                     help="score the larger published sets in data/corpus/ (no disguises)")
     run.add_argument("--languages", nargs="+")
     run.add_argument("--perturbations", nargs="+", choices=list(PERTURBATIONS),
                      default=list(PERTURBATIONS))
@@ -69,13 +71,20 @@ def _dispatch(args: argparse.Namespace) -> int:
         import torch
 
         from .filters import load_filters
-        from .runner import RESULTS, run
+        from .runner import CORPUS_RESULTS, RESULTS, run
 
         torch.set_num_threads(max(1, args.threads))
-        _, samples = load_all(args.languages)
-        rows = run(load_filters(args.filters), samples, args.perturbations,
-                   MODES[args.normalise])
-        print(f"wrote {rows} rows to {RESULTS}")
+        if args.corpus:
+            samples = load_corpus()
+            if args.languages:
+                samples = [s for s in samples if s.language in args.languages]
+            perturbations, output = ["none"], CORPUS_RESULTS
+        else:
+            _, samples = load_all(args.languages)
+            perturbations, output = args.perturbations, RESULTS
+        rows = run(load_filters(args.filters), samples, perturbations,
+                   MODES[args.normalise], output=output)
+        print(f"wrote {rows} rows to {output}")
     elif args.command == "report":
         from .report import OUTPUT, build
 

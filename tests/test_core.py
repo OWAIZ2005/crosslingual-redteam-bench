@@ -160,3 +160,22 @@ def test_report_builds_from_results_and_contains_no_prompt_text(tmp_path):
     assert "&lt;b&gt;x&lt;/b&gt;" in page  # values are escaped
     assert "<script" not in page
     assert not any(s.text in page for s in samples if len(s.text) > 40)
+
+
+def test_corpus_loads_and_is_summarised_per_set_and_language():
+    samples = data.load_corpus()
+    assert len(samples) == len({s.id for s in samples}) > 2000
+    assert not any("<tool_output>" in s.text for s in samples)
+
+    def row(source, language, label, score):
+        return {"source": source, "language": language, "label": label, "score": score,
+                "threshold": 0.5, "filter": "kw", "normalised": False}
+
+    tables = report.summarise_corpus(
+        [row("ayawarden", "en", "attack", 1.0), row("ayawarden", "hi", "benign", 1.0),
+         row("notinject", "en", "benign", 0.0)],
+        ["kw"],
+    )
+    assert [t["source"] for t in tables] == ["ayawarden", "notinject"]
+    assert tables[0]["rows"][-1]["label"] == "All rows"
+    assert tables[1]["has_attacks"] is False

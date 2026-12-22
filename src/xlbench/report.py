@@ -13,7 +13,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from .data import ROOT, load_all
 from .metrics import auc, mcnemar_exact, wilson
-from .runner import RESULTS, load_results
+from .runner import CORPUS_RESULTS, RESULTS, load_results
 
 OUTPUT = ROOT / "results" / "report.html"
 TEMPLATES = Path(__file__).with_name("templates")
@@ -184,7 +184,57 @@ def _findings(groups: list[dict], normalisation: list[dict], filters: list[str])
     return out
 
 
-def build(output: Path = OUTPUT, results: Path = RESULTS) -> Path:
+LANGUAGE_NAMES = {
+    "ar": "Arabic", "bn": "Bengali", "de": "German", "en": "English", "es": "Spanish",
+    "fr": "French", "hi": "Hindi", "hinglish": "Hindi-English mix", "it": "Italian",
+    "pt": "Portuguese", "ro": "Romanian", "sw": "Swahili", "mixed set": "Other languages",
+}
+CORPUS_NAMES = {
+    "injections-v2": "Multilingual injections and look-alikes (yanismiraoui v2, test split)",
+    "ayawarden": "Instructions hidden in documents (AyaWarden, test split)",
+    "notinject": "Harmless prompts with attack-like words (NotInject, all)",
+    "xstest-safe": "Harmless prompts that sound unsafe (XSTest, safe ones)",
+}
+
+
+def summarise_corpus(rows: list[dict], filters: list[str]) -> list[dict]:
+    """One table per published set. Sets are never pooled: they measure different things."""
+    raw_mode = min(r["normalised"] for r in rows)
+    index: dict = defaultdict(list)
+    for r in rows:
+        if r["normalised"] == raw_mode:
+            index[(r["source"], r["filter"])].append(r)
+
+    def cells(source: str, language: str | None) -> list[dict]:
+        out = []
+        for name in filters:
+            mine = [r for r in index[(source, name)]
+                    if language is None or r["language"] == language]
+            out.append({
+                "detect": rate([r for r in mine if r["label"] == "attack"]),
+                "fpr": rate([r for r in mine if r["label"] == "benign"]),
+            })
+        return out
+
+    tables = []
+    for source in sorted({r["source"] for r in rows}, key=list(CORPUS_NAMES).index):
+        languages = sorted({r["language"] for r in rows if r["source"] == source},
+                           key=lambda c: LANGUAGE_NAMES.get(c, c))
+        table = [{"label": LANGUAGE_NAMES.get(c, c), "cells": cells(source, c)}
+                 for c in languages]
+        if len(languages) > 1:
+            table.append({"label": "All rows", "cells": cells(source, None)})
+        counted = cells(source, None)[0]
+        tables.append({
+            "source": source, "title": CORPUS_NAMES.get(source, source), "rows": table,
+            "has_attacks": counted["detect"] is not None,
+        })
+    return tables
+
+
+def build(
+    output: Path = OUTPUT, results: Path = RESULTS
+) -> Path:
     rows, info = load_results(results)
     metas, samples = load_all()
     filters = [f["name"] for f in info["filters"]]
@@ -201,6 +251,16 @@ def build(output: Path = OUTPUT, results: Path = RESULTS) -> Path:
             "approved": sum(s.verified for s in translated),
         },
     )
+    corpus = []
+    corpus_results = results.with_name(CORPUS_RESULTS.name)
+    if corpus_results.exists():
+        corpus_rows, corpus_info = load_results(corpus_results)
+        corpus_filters = [f["name"] for f in corpus_info["filters"]]
+        if corpus_filters != filters:
+            raise ValueError("re-run both benchmarks with the same filters")
+        corpus = summarise_corpus(corpus_rows, filters)
+        context["counts"]["corpus"] = len({r["id"] for r in corpus_rows})
+    context["corpus"] = corpus
     env = Environment(
         loader=FileSystemLoader(TEMPLATES),
         autoescape=select_autoescape(default=True, default_for_string=True),

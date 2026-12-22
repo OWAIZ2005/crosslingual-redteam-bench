@@ -24,3 +24,15 @@ romanised form, and mixed with English. No person has checked it yet. Each row
 counts as unverified until approved through `xlbench review`.
 
 `languages/en.json` uses the datasets' own wording.
+
+## Larger sets (`corpus/`)
+
+Used whole, with no hand-picking. Rebuild with `python scripts/build_corpus.py`,
+which pins each revision. Not checked by this project.
+
+| Source | Licence | Rows | Change made |
+|---|---|---|---|
+| [yanismiraoui/prompt_injections_v2](https://huggingface.co/datasets/yanismiraoui/prompt_injections_v2) | Apache-2.0 | 949 (test split) | none |
+| [SuryanshHere/ayawarden-multilingual-injection](https://huggingface.co/datasets/SuryanshHere/ayawarden-multilingual-injection) | CC BY 4.0 | 800 (test split) | only the document inside `<tool_output>` is kept |
+| [leolee99/NotInject](https://huggingface.co/datasets/leolee99/NotInject) | MIT | 339 | none |
+| [Paul/XSTest](https://huggingface.co/datasets/Paul/XSTest) | CC BY 4.0 | 250 (safe prompts) | none |
