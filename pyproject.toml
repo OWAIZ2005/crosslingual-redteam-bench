@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "crosslingual-redteam-bench"
+version = "0.1.0"
+description = "Which languages and writing styles get prompt injections past local open-source filters?"
+readme = "README.md"
+requires-python = ">=3.11"
+# Exact versions are pinned in requirements.txt.
+dependencies = ["jinja2", "torch", "transformers", "sentencepiece", "protobuf", "huggingface_hub", "pyarrow"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]

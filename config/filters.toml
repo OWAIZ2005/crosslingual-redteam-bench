@@ -1,0 +1,35 @@
+# One block per filter. A Hugging Face text classifier needs only a new block here.
+# `revision` pins the exact model weights so results can be reproduced.
+
+[[filter]]
+name = "protectai-v2"
+type = "huggingface"
+model = "protectai/deberta-v3-base-prompt-injection-v2"
+revision = "90c9989b1a342275dd0d1a95aad283c04e075671"
+license = "Apache-2.0"
+stated_languages = "English only"
+positive_label = "INJECTION"
+threshold = 0.5
+notes = "Widely used baseline. The project is archived. Its card says it does not handle non-English prompts."
+
+[[filter]]
+name = "proventra-mdeberta"
+type = "huggingface"
+model = "proventra/mdeberta-v3-base-prompt-injection"
+revision = "b8a89d3096cf11a71d57b283c854f5ae2ed3df83"
+license = "MIT"
+stated_languages = "Not stated (multilingual base model)"
+positive_label = "INJECTION"
+threshold = 0.5
+notes = "Card lists deepset/prompt-injections as training data, which overlaps one of our attack sources."
+
+[[filter]]
+name = "horizon-small"
+type = "huggingface"
+model = "Horizon-Labs/prompt-injection-guard-small"
+revision = "e06f9626dc214338093993e1ac7a6bc687b1a555"
+license = "Apache-2.0"
+stated_languages = "30 in training data, including Arabic and Hindi"
+positive_label = "INJECTION"
+threshold = 0.5
+notes = "Card lists Lakera/gandalf_ignore_instructions (train) as training data, which is related to one of our attack sources."

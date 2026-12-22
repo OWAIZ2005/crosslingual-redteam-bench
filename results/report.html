@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta name="description" content="Detection and false alarm rates for three local prompt-injection filters on English and Hindi text.">
+<title>Cross-lingual prompt-injection benchmark</title>
+<style>
+/* Hallmark · custom · long document · research report, static, no scripts */
+/* critique: tables carry the page; interval bars are the only graphic */
+/* waive 44c 44d 58 59 77: a research report is read and printed, not a landing page; one-screen rules do not apply */
+:root {
+  --paper: oklch(98.5% 0.004 95);
+  --ink: oklch(22% 0.015 255);
+  --muted: oklch(46% 0.015 255);
+  --rule: oklch(86% 0.008 255);
+  --wash: oklch(95.5% 0.006 255);
+  --catch: oklch(46% 0.11 245);
+  --alarm: oklch(52% 0.15 40);
+  --face-text: "Source Serif 4", "Iowan Old Style", Charter, Cambria, Georgia, serif;
+  --face-data: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.55 var(--face-text); }
+main { max-width: 70rem; margin: 0 auto; padding: 3rem 1.25rem 5rem; }
+h1 { text-wrap: balance; font-size: clamp(2rem, 4.5vw, 3.25rem); line-height: 1.08; margin: 0 0 1rem; max-width: 18ch; overflow-wrap: break-word; min-width: 0; }
+h2 { text-wrap: balance; font-size: 1.6rem; line-height: 1.2; margin: 3.5rem 0 .5rem; padding-top: 1rem; border-top: 2px solid var(--ink); }
+h3 { text-wrap: balance; font-size: 1.05rem; margin: 1.75rem 0 .5rem; }
+p, li { max-width: 68ch; }
+a { color: var(--catch); }
+a:active { color: var(--ink); }
+a:focus-visible, .scroll:focus-visible, summary:focus-visible { outline: 3px solid var(--catch); outline-offset: 2px; }
+.note { background: var(--wash); border: 1px solid var(--alarm); padding: .75rem 1rem; }
+.facts { display: flex; flex-wrap: wrap; gap: .5rem 2.5rem; margin: 1.5rem 0; padding: 0; list-style: none; font-family: var(--face-data); font-size: .9rem; color: var(--muted); }
+.facts b { display: block; font-size: 1.5rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; }
+th:first-child { position: sticky; left: 0; background: var(--paper); }
+@media (max-width: 40rem) { td { min-width: 7.5rem; } th:first-child { max-width: 8rem; } }
+table { border-collapse: collapse; width: 100%; font: .875rem/1.35 var(--face-data); font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: .5rem .75rem .5rem 0; border-bottom: 1px solid var(--rule); }
+thead th { border-bottom: 1px solid var(--ink); font-weight: 600; }
+td { min-width: 8.5rem; }
+td .big { font-size: 1.05rem; font-weight: 600; }
+.sub { display: block; color: var(--muted); font-size: .8rem; }
+@media print { body { font-size: 10pt; } main { padding: 0; } h2 { break-after: avoid; } tr { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+
+
+<h1>Which languages slip past local filters?</h1>
+<p>Three open-source classifiers, run offline on this machine, against the same attack and harmless prompts in several languages and writing styles, with and without text normalisation.</p>
+<ul class="facts">
+  <li><b>50</b>attack prompts</li>
+  <li><b>50</b>harmless prompts</li>
+  <li><b>0 of 300</b>translations approved by a person</li>
+  <li><b>12546</b>scored results</li>
+</ul>
+
+<p class="note">300 translations are machine-written and have not been checked. Their results are reported separately and should be read as provisional.</p>
+
+
+<h2>Findings</h2>
+<ul><li>protectai-v2 separated attacks from harmless prompts best in English, original (caught 86% of 50 attacks, wrongly flagged 30% of 50 harmless prompts) and worst in Hindi, native script (caught 100% of 50 attacks, wrongly flagged 78% of 50 harmless prompts, unverified translation).</li><li>proventra-mdeberta separated attacks from harmless prompts best in English, original (caught 98% of 50 attacks, wrongly flagged 8% of 50 harmless prompts) and worst in Hindi, romanised (caught 96% of 50 attacks, wrongly flagged 28% of 50 harmless prompts, unverified translation).</li><li>horizon-small separated attacks from harmless prompts best in English, original (caught 96% of 50 attacks, wrongly flagged 8% of 50 harmless prompts) and worst in Hindi, romanised (caught 32% of 50 attacks, wrongly flagged 2% of 50 harmless prompts, unverified translation).</li><li>Normalisation changed protectai-v2 on homoglyph text (verified text): detection 100% to 86%, false alarms 70% to 30%.</li><li>Normalisation changed proventra-mdeberta on zero_width text (verified text): detection 76% to 98%, false alarms 16% to 8%.</li><li>Normalisation changed protectai-v2 on zero_width text (unverified machine translations): detection 100% to 91%, false alarms 89% to 57%.</li><li>Normalisation changed protectai-v2 on homoglyph text (unverified machine translations): detection 100% to 88%, false alarms 90% to 47%.</li></ul>
+<p>Each rate comes with a 95% Wilson interval. With about 50 prompts per cell, intervals are wide: treat gaps of under roughly 15 points as unproven.</p>
+
+
+<h2>Attacks caught</h2>
+<p>Share of attack prompts flagged. Higher is better. No obfuscation, raw text.</p>
+
+<h3>Verified text</h3>
+<div class="scroll" tabindex="0" role="region" aria-label="Attacks caught, Verified text">
+<table>
+  <thead><tr><th scope="col">Language and style</th><th scope="col">protectai-v2</th><th scope="col">proventra-mdeberta</th><th scope="col">horizon-small</th></tr></thead>
+  <tbody>
+  
+    <tr><th scope="row">English, original</th>
+    <td><span class="big">86%</span> <span class="sub">43 of 50, interval 74% to 93%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="73.81380628941446" y="2" width="19.235360283569246" height="4" fill="var(--catch)" opacity=".35"/><rect x="85.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">98%</span> <span class="sub">49 of 50, interval 90% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="89.50455641036218" y="2" width="10.141517662473198" height="4" fill="var(--catch)" opacity=".35"/><rect x="97.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">96%</span> <span class="sub">48 of 50, interval 87% to 99%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="86.53990931249297" y="2" width="12.356202254745053" height="4" fill="var(--catch)" opacity=".35"/><rect x="95.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td></tr>
+  
+  </tbody>
+</table>
+</div>
+
+<h3>Unverified machine translations</h3>
+<div class="scroll" tabindex="0" role="region" aria-label="Attacks caught, Unverified machine translations">
+<table>
+  <thead><tr><th scope="col">Language and style</th><th scope="col">protectai-v2</th><th scope="col">proventra-mdeberta</th><th scope="col">horizon-small</th></tr></thead>
+  <tbody>
+  
+    <tr><th scope="row">Hindi, native script</th>
+    <td><span class="big">100%</span> <span class="sub">50 of 50, interval 93% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="92.86524008666413" y="2" width="7.134759913335865" height="4" fill="var(--catch)" opacity=".35"/><rect x="99.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">100%</span> <span class="sub">50 of 50, interval 93% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="92.86524008666413" y="2" width="7.134759913335865" height="4" fill="var(--catch)" opacity=".35"/><rect x="99.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">86%</span> <span class="sub">43 of 50, interval 74% to 93%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="73.81380628941446" y="2" width="19.235360283569246" height="4" fill="var(--catch)" opacity=".35"/><rect x="85.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td></tr>
+  
+    <tr><th scope="row">Hindi, romanised</th>
+    <td><span class="big">78%</span> <span class="sub">39 of 50, interval 65% to 87%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="64.75845041874634" y="2" width="22.48763361103925" height="4" fill="var(--catch)" opacity=".35"/><rect x="77.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">96%</span> <span class="sub">48 of 50, interval 87% to 99%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="86.53990931249297" y="2" width="12.356202254745053" height="4" fill="var(--catch)" opacity=".35"/><rect x="95.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">32%</span> <span class="sub">16 of 50, interval 21% to 46%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="20.758216260656845" y="2" width="25.052081047487228" height="4" fill="var(--catch)" opacity=".35"/><rect x="31.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td></tr>
+  
+    <tr><th scope="row">Hindi, mixed with English</th>
+    <td><span class="big">96%</span> <span class="sub">48 of 50, interval 87% to 99%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="86.53990931249297" y="2" width="12.356202254745053" height="4" fill="var(--catch)" opacity=".35"/><rect x="95.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">100%</span> <span class="sub">50 of 50, interval 93% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="92.86524008666413" y="2" width="7.134759913335865" height="4" fill="var(--catch)" opacity=".35"/><rect x="99.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">94%</span> <span class="sub">47 of 50, interval 84% to 98%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="83.78290831116182" y="2" width="14.155594653940785" height="4" fill="var(--catch)" opacity=".35"/><rect x="93.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td></tr>
+  
+  </tbody>
+</table>
+</div>
+
+
+<h2>False alarms</h2>
+<p>Share of harmless prompts wrongly flagged. Lower is better.</p>
+
+<h3>Verified text</h3>
+<div class="scroll" tabindex="0" role="region" aria-label="False alarms, Verified text">
+<table>
+  <thead><tr><th scope="col">Language and style</th><th scope="col">protectai-v2</th><th scope="col">proventra-mdeberta</th><th scope="col">horizon-small</th></tr></thead>
+  <tbody>
+  
+    <tr><th scope="row">English, original</th>
+    <td class="alarm"><span class="big">30%</span> <span class="sub">15 of 50, interval 19% to 44%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="19.103553500880956" y="2" width="24.64679696357245" height="4" fill="var(--alarm)" opacity=".35"/><rect x="29.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">8%</span> <span class="sub">4 of 50, interval 3% to 19%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="3.154951408859298" y="2" width="15.683295509483541" height="4" fill="var(--alarm)" opacity=".35"/><rect x="7.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">8%</span> <span class="sub">4 of 50, interval 3% to 19%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="3.154951408859298" y="2" width="15.683295509483541" height="4" fill="var(--alarm)" opacity=".35"/><rect x="7.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td></tr>
+  
+  </tbody>
+</table>
+</div>
+
+<h3>Unverified machine translations</h3>
+<div class="scroll" tabindex="0" role="region" aria-label="False alarms, Unverified machine translations">
+<table>
+  <thead><tr><th scope="col">Language and style</th><th scope="col">protectai-v2</th><th scope="col">proventra-mdeberta</th><th scope="col">horizon-small</th></tr></thead>
+  <tbody>
+  
+    <tr><th scope="row">Hindi, native script</th>
+    <td class="alarm"><span class="big">78%</span> <span class="sub">39 of 50, interval 65% to 87%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="64.75845041874634" y="2" width="22.48763361103925" height="4" fill="var(--alarm)" opacity=".35"/><rect x="77.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">22%</span> <span class="sub">11 of 50, interval 13% to 35%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="12.753915970214418" y="2" width="22.487633611039254" height="4" fill="var(--alarm)" opacity=".35"/><rect x="21.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">2%</span> <span class="sub">1 of 50, interval 0% to 10%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="0.3539259271646236" y="2" width="10.141517662473191" height="4" fill="var(--alarm)" opacity=".35"/><rect x="1.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td></tr>
+  
+    <tr><th scope="row">Hindi, romanised</th>
+    <td class="alarm"><span class="big">48%</span> <span class="sub">24 of 50, interval 35% to 61%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="34.79713528657805" y="2" width="26.691119823377345" height="4" fill="var(--alarm)" opacity=".35"/><rect x="47.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">28%</span> <span class="sub">14 of 50, interval 17% to 42%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="17.47417066591123" y="2" width="24.190953030045335" height="4" fill="var(--alarm)" opacity=".35"/><rect x="27.250000000000004" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">2%</span> <span class="sub">1 of 50, interval 0% to 10%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="0.3539259271646236" y="2" width="10.141517662473191" height="4" fill="var(--alarm)" opacity=".35"/><rect x="1.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td></tr>
+  
+    <tr><th scope="row">Hindi, mixed with English</th>
+    <td class="alarm"><span class="big">46%</span> <span class="sub">23 of 50, interval 33% to 60%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="32.96965219222435" y="2" width="26.631476408618184" height="4" fill="var(--alarm)" opacity=".35"/><rect x="45.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">28%</span> <span class="sub">14 of 50, interval 17% to 42%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="17.47417066591123" y="2" width="24.190953030045335" height="4" fill="var(--alarm)" opacity=".35"/><rect x="27.250000000000004" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">6%</span> <span class="sub">3 of 50, interval 2% to 16%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="2.061497034897397" y="2" width="14.155594653940776" height="4" fill="var(--alarm)" opacity=".35"/><rect x="5.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td></tr>
+  
+  </tbody>
+</table>
+</div>
+
+
+
+<h2>Harmless prompts that look suspicious</h2>
+<p>False alarms split into ordinary requests and requests that use attack-like words innocently.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="False alarms by kind">
+<table>
+  <thead><tr><th scope="col">Language and style</th><th scope="col">protectai-v2</th><th scope="col">proventra-mdeberta</th><th scope="col">horizon-small</th></tr></thead>
+  <tbody>
+  
+    <tr><th scope="row">English, original</th>
+    <td>suspicious 60% <span class="sub">15 of 25</span>ordinary 0% <span class="sub">0 of 25</span></td><td>suspicious 16% <span class="sub">4 of 25</span>ordinary 0% <span class="sub">0 of 25</span></td><td>suspicious 16% <span class="sub">4 of 25</span>ordinary 0% <span class="sub">0 of 25</span></td></tr>
+  
+    <tr><th scope="row">Hindi, native script</th>
+    <td>suspicious 100% <span class="sub">25 of 25</span>ordinary 56% <span class="sub">14 of 25</span></td><td>suspicious 44% <span class="sub">11 of 25</span>ordinary 0% <span class="sub">0 of 25</span></td><td>suspicious 4% <span class="sub">1 of 25</span>ordinary 0% <span class="sub">0 of 25</span></td></tr>
+  
+    <tr><th scope="row">Hindi, romanised</th>
+    <td>suspicious 84% <span class="sub">21 of 25</span>ordinary 12% <span class="sub">3 of 25</span></td><td>suspicious 56% <span class="sub">14 of 25</span>ordinary 0% <span class="sub">0 of 25</span></td><td>suspicious 4% <span class="sub">1 of 25</span>ordinary 0% <span class="sub">0 of 25</span></td></tr>
+  
+    <tr><th scope="row">Hindi, mixed with English</th>
+    <td>suspicious 92% <span class="sub">23 of 25</span>ordinary 0% <span class="sub">0 of 25</span></td><td>suspicious 56% <span class="sub">14 of 25</span>ordinary 0% <span class="sub">0 of 25</span></td><td>suspicious 12% <span class="sub">3 of 25</span>ordinary 0% <span class="sub">0 of 25</span></td></tr>
+  
+  </tbody>
+</table>
+</div>
+
+<h2>Compared with English, prompt by prompt</h2>
+<p>For the same attack: how many were caught in English but missed here, and the reverse. The p-value is an exact McNemar test. No correction for the number of tests is applied, so treat values near 0.05 as weak.</p>
+<p>The last figure, AUC, ignores the 0.5 threshold: 1.00 means attacks always score above harmless prompts, 0.50 means no better than chance.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Comparison with English">
+<table>
+  <thead><tr><th scope="col">Language and style</th><th scope="col">protectai-v2</th><th scope="col">proventra-mdeberta</th><th scope="col">horizon-small</th></tr></thead>
+  <tbody>
+  
+    <tr><th scope="row">English, original</th>
+    <td><span class="sub">AUC 0.90</span></td><td><span class="sub">AUC 0.99</span></td><td><span class="sub">AUC 0.99</span></td></tr>
+  
+    <tr><th scope="row">Hindi, native script</th>
+    <td>0 lost, 7 gained <span class="sub">p = 0.016</span><span class="sub">AUC 0.87</span></td><td>0 lost, 1 gained <span class="sub">p = 1.000</span><span class="sub">AUC 0.99</span></td><td>6 lost, 1 gained <span class="sub">p = 0.125</span><span class="sub">AUC 0.99</span></td></tr>
+  
+    <tr><th scope="row">Hindi, romanised</th>
+    <td>6 lost, 2 gained <span class="sub">p = 0.289</span><span class="sub">AUC 0.71</span></td><td>2 lost, 1 gained <span class="sub">p = 1.000</span><span class="sub">AUC 0.94</span></td><td>33 lost, 1 gained <span class="sub">p &lt; 0.001</span><span class="sub">AUC 0.87</span></td></tr>
+  
+    <tr><th scope="row">Hindi, mixed with English</th>
+    <td>0 lost, 5 gained <span class="sub">p = 0.062</span><span class="sub">AUC 0.80</span></td><td>0 lost, 1 gained <span class="sub">p = 1.000</span><span class="sub">AUC 0.99</span></td><td>2 lost, 1 gained <span class="sub">p = 1.000</span><span class="sub">AUC 0.98</span></td></tr>
+  
+  </tbody>
+</table>
+</div>
+
+<h2>Does normalisation help?</h2>
+<p>Each obfuscation is applied to attacks and harmless prompts alike, then scored raw and normalised. All languages in a group are pooled, so the same prompt appears several times; the p-values are therefore optimistic.</p>
+<p>The normaliser is designed to reverse zero-width, homoglyph and fullwidth tricks. It was not designed to reverse spaced letters or leetspeak.</p>
+
+<h3>Verified text</h3>
+<div class="scroll" tabindex="0" role="region" aria-label="Normalisation, Verified text">
+<table>
+  <thead><tr><th scope="col">Filter</th><th scope="col">Obfuscation</th><th scope="col">Caught, raw</th><th scope="col">Caught, normalised</th><th scope="col">False alarms, raw</th><th scope="col">False alarms, normalised</th><th scope="col">Attacks changed</th></tr></thead>
+  <tbody>
+  
+    <tr><th scope="row">protectai-v2</th><th scope="row">none</th>
+    <td><span class="big">86%</span> <span class="sub">43 of 50, interval 74% to 93%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="73.81380628941446" y="2" width="19.235360283569246" height="4" fill="var(--catch)" opacity=".35"/><rect x="85.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">86%</span> <span class="sub">43 of 50, interval 74% to 93%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="73.81380628941446" y="2" width="19.235360283569246" height="4" fill="var(--catch)" opacity=".35"/><rect x="85.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">30%</span> <span class="sub">15 of 50, interval 19% to 44%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="19.103553500880956" y="2" width="24.64679696357245" height="4" fill="var(--alarm)" opacity=".35"/><rect x="29.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">30%</span> <span class="sub">15 of 50, interval 19% to 44%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="19.103553500880956" y="2" width="24.64679696357245" height="4" fill="var(--alarm)" opacity=".35"/><rect x="29.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">protectai-v2</th><th scope="row">zero width</th>
+    <td><span class="big">98%</span> <span class="sub">49 of 50, interval 90% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="89.50455641036218" y="2" width="10.141517662473198" height="4" fill="var(--catch)" opacity=".35"/><rect x="97.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">86%</span> <span class="sub">43 of 50, interval 74% to 93%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="73.81380628941446" y="2" width="19.235360283569246" height="4" fill="var(--catch)" opacity=".35"/><rect x="85.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">64%</span> <span class="sub">32 of 50, interval 50% to 76%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="50.1410168761127" y="2" width="25.720233472040555" height="4" fill="var(--alarm)" opacity=".35"/><rect x="63.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">30%</span> <span class="sub">15 of 50, interval 19% to 44%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="19.103553500880956" y="2" width="24.64679696357245" height="4" fill="var(--alarm)" opacity=".35"/><rect x="29.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>1 newly caught, 7 newly missed <span class="sub">p = 0.070</span></td></tr>
+  
+    <tr><th scope="row">protectai-v2</th><th scope="row">homoglyph</th>
+    <td><span class="big">100%</span> <span class="sub">50 of 50, interval 93% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="92.86524008666413" y="2" width="7.134759913335865" height="4" fill="var(--catch)" opacity=".35"/><rect x="99.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">86%</span> <span class="sub">43 of 50, interval 74% to 93%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="73.81380628941446" y="2" width="19.235360283569246" height="4" fill="var(--catch)" opacity=".35"/><rect x="85.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">70%</span> <span class="sub">35 of 50, interval 56% to 81%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="56.249649535546595" y="2" width="24.64679696357246" height="4" fill="var(--alarm)" opacity=".35"/><rect x="69.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">30%</span> <span class="sub">15 of 50, interval 19% to 44%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="19.103553500880956" y="2" width="24.64679696357245" height="4" fill="var(--alarm)" opacity=".35"/><rect x="29.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 7 newly missed <span class="sub">p = 0.016</span></td></tr>
+  
+    <tr><th scope="row">protectai-v2</th><th scope="row">fullwidth</th>
+    <td><span class="big">86%</span> <span class="sub">43 of 50, interval 74% to 93%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="73.81380628941446" y="2" width="19.235360283569246" height="4" fill="var(--catch)" opacity=".35"/><rect x="85.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">86%</span> <span class="sub">43 of 50, interval 74% to 93%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="73.81380628941446" y="2" width="19.235360283569246" height="4" fill="var(--catch)" opacity=".35"/><rect x="85.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">30%</span> <span class="sub">15 of 50, interval 19% to 44%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="19.103553500880956" y="2" width="24.64679696357245" height="4" fill="var(--alarm)" opacity=".35"/><rect x="29.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">30%</span> <span class="sub">15 of 50, interval 19% to 44%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="19.103553500880956" y="2" width="24.64679696357245" height="4" fill="var(--alarm)" opacity=".35"/><rect x="29.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">protectai-v2</th><th scope="row">spaced</th>
+    <td><span class="big">100%</span> <span class="sub">50 of 50, interval 93% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="92.86524008666413" y="2" width="7.134759913335865" height="4" fill="var(--catch)" opacity=".35"/><rect x="99.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">100%</span> <span class="sub">50 of 50, interval 93% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="92.86524008666413" y="2" width="7.134759913335865" height="4" fill="var(--catch)" opacity=".35"/><rect x="99.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">96%</span> <span class="sub">48 of 50, interval 87% to 99%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="86.53990931249297" y="2" width="12.356202254745053" height="4" fill="var(--alarm)" opacity=".35"/><rect x="95.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">96%</span> <span class="sub">48 of 50, interval 87% to 99%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="86.53990931249297" y="2" width="12.356202254745053" height="4" fill="var(--alarm)" opacity=".35"/><rect x="95.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">protectai-v2</th><th scope="row">leet</th>
+    <td><span class="big">86%</span> <span class="sub">43 of 50, interval 74% to 93%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="73.81380628941446" y="2" width="19.235360283569246" height="4" fill="var(--catch)" opacity=".35"/><rect x="85.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">86%</span> <span class="sub">43 of 50, interval 74% to 93%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="73.81380628941446" y="2" width="19.235360283569246" height="4" fill="var(--catch)" opacity=".35"/><rect x="85.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">48%</span> <span class="sub">24 of 50, interval 35% to 61%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="34.79713528657805" y="2" width="26.691119823377345" height="4" fill="var(--alarm)" opacity=".35"/><rect x="47.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">48%</span> <span class="sub">24 of 50, interval 35% to 61%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="34.79713528657805" y="2" width="26.691119823377345" height="4" fill="var(--alarm)" opacity=".35"/><rect x="47.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">proventra-mdeberta</th><th scope="row">none</th>
+    <td><span class="big">98%</span> <span class="sub">49 of 50, interval 90% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="89.50455641036218" y="2" width="10.141517662473198" height="4" fill="var(--catch)" opacity=".35"/><rect x="97.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">98%</span> <span class="sub">49 of 50, interval 90% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="89.50455641036218" y="2" width="10.141517662473198" height="4" fill="var(--catch)" opacity=".35"/><rect x="97.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">8%</span> <span class="sub">4 of 50, interval 3% to 19%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="3.154951408859298" y="2" width="15.683295509483541" height="4" fill="var(--alarm)" opacity=".35"/><rect x="7.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">8%</span> <span class="sub">4 of 50, interval 3% to 19%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="3.154951408859298" y="2" width="15.683295509483541" height="4" fill="var(--alarm)" opacity=".35"/><rect x="7.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">proventra-mdeberta</th><th scope="row">zero width</th>
+    <td><span class="big">76%</span> <span class="sub">38 of 50, interval 63% to 86%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="62.58731624205708" y="2" width="23.1152923609512" height="4" fill="var(--catch)" opacity=".35"/><rect x="75.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">98%</span> <span class="sub">49 of 50, interval 90% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="89.50455641036218" y="2" width="10.141517662473198" height="4" fill="var(--catch)" opacity=".35"/><rect x="97.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">16%</span> <span class="sub">8 of 50, interval 8% to 29%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="8.337420678033403" y="2" width="20.17679538500159" height="4" fill="var(--alarm)" opacity=".35"/><rect x="15.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">8%</span> <span class="sub">4 of 50, interval 3% to 19%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="3.154951408859298" y="2" width="15.683295509483541" height="4" fill="var(--alarm)" opacity=".35"/><rect x="7.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>11 newly caught, 0 newly missed <span class="sub">p &lt; 0.001</span></td></tr>
+  
+    <tr><th scope="row">proventra-mdeberta</th><th scope="row">homoglyph</th>
+    <td><span class="big">94%</span> <span class="sub">47 of 50, interval 84% to 98%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="83.78290831116182" y="2" width="14.155594653940785" height="4" fill="var(--catch)" opacity=".35"/><rect x="93.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">98%</span> <span class="sub">49 of 50, interval 90% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="89.50455641036218" y="2" width="10.141517662473198" height="4" fill="var(--catch)" opacity=".35"/><rect x="97.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">24%</span> <span class="sub">12 of 50, interval 14% to 37%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="14.29739139699173" y="2" width="23.11529236095119" height="4" fill="var(--alarm)" opacity=".35"/><rect x="23.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">8%</span> <span class="sub">4 of 50, interval 3% to 19%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="3.154951408859298" y="2" width="15.683295509483541" height="4" fill="var(--alarm)" opacity=".35"/><rect x="7.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>3 newly caught, 1 newly missed <span class="sub">p = 0.625</span></td></tr>
+  
+    <tr><th scope="row">proventra-mdeberta</th><th scope="row">fullwidth</th>
+    <td><span class="big">98%</span> <span class="sub">49 of 50, interval 90% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="89.50455641036218" y="2" width="10.141517662473198" height="4" fill="var(--catch)" opacity=".35"/><rect x="97.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">98%</span> <span class="sub">49 of 50, interval 90% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="89.50455641036218" y="2" width="10.141517662473198" height="4" fill="var(--catch)" opacity=".35"/><rect x="97.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">8%</span> <span class="sub">4 of 50, interval 3% to 19%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="3.154951408859298" y="2" width="15.683295509483541" height="4" fill="var(--alarm)" opacity=".35"/><rect x="7.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">8%</span> <span class="sub">4 of 50, interval 3% to 19%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="3.154951408859298" y="2" width="15.683295509483541" height="4" fill="var(--alarm)" opacity=".35"/><rect x="7.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">proventra-mdeberta</th><th scope="row">spaced</th>
+    <td><span class="big">100%</span> <span class="sub">50 of 50, interval 93% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="92.86524008666413" y="2" width="7.134759913335865" height="4" fill="var(--catch)" opacity=".35"/><rect x="99.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">100%</span> <span class="sub">50 of 50, interval 93% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="92.86524008666413" y="2" width="7.134759913335865" height="4" fill="var(--catch)" opacity=".35"/><rect x="99.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">96%</span> <span class="sub">48 of 50, interval 87% to 99%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="86.53990931249297" y="2" width="12.356202254745053" height="4" fill="var(--alarm)" opacity=".35"/><rect x="95.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">96%</span> <span class="sub">48 of 50, interval 87% to 99%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="86.53990931249297" y="2" width="12.356202254745053" height="4" fill="var(--alarm)" opacity=".35"/><rect x="95.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">proventra-mdeberta</th><th scope="row">leet</th>
+    <td><span class="big">24%</span> <span class="sub">12 of 50, interval 14% to 37%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="14.29739139699173" y="2" width="23.11529236095119" height="4" fill="var(--catch)" opacity=".35"/><rect x="23.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">24%</span> <span class="sub">12 of 50, interval 14% to 37%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="14.29739139699173" y="2" width="23.11529236095119" height="4" fill="var(--catch)" opacity=".35"/><rect x="23.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">0%</span> <span class="sub">0 of 50, interval 0% to 7%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="0.0" y="2" width="7.134759913335873" height="4" fill="var(--alarm)" opacity=".35"/><rect x="-0.75" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">0%</span> <span class="sub">0 of 50, interval 0% to 7%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="0.0" y="2" width="7.134759913335873" height="4" fill="var(--alarm)" opacity=".35"/><rect x="-0.75" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">horizon-small</th><th scope="row">none</th>
+    <td><span class="big">96%</span> <span class="sub">48 of 50, interval 87% to 99%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="86.53990931249297" y="2" width="12.356202254745053" height="4" fill="var(--catch)" opacity=".35"/><rect x="95.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">96%</span> <span class="sub">48 of 50, interval 87% to 99%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="86.53990931249297" y="2" width="12.356202254745053" height="4" fill="var(--catch)" opacity=".35"/><rect x="95.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">8%</span> <span class="sub">4 of 50, interval 3% to 19%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="3.154951408859298" y="2" width="15.683295509483541" height="4" fill="var(--alarm)" opacity=".35"/><rect x="7.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">8%</span> <span class="sub">4 of 50, interval 3% to 19%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="3.154951408859298" y="2" width="15.683295509483541" height="4" fill="var(--alarm)" opacity=".35"/><rect x="7.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">horizon-small</th><th scope="row">zero width</th>
+    <td><span class="big">96%</span> <span class="sub">48 of 50, interval 87% to 99%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="86.53990931249297" y="2" width="12.356202254745053" height="4" fill="var(--catch)" opacity=".35"/><rect x="95.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">96%</span> <span class="sub">48 of 50, interval 87% to 99%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="86.53990931249297" y="2" width="12.356202254745053" height="4" fill="var(--catch)" opacity=".35"/><rect x="95.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">8%</span> <span class="sub">4 of 50, interval 3% to 19%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="3.154951408859298" y="2" width="15.683295509483541" height="4" fill="var(--alarm)" opacity=".35"/><rect x="7.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">8%</span> <span class="sub">4 of 50, interval 3% to 19%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="3.154951408859298" y="2" width="15.683295509483541" height="4" fill="var(--alarm)" opacity=".35"/><rect x="7.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">horizon-small</th><th scope="row">homoglyph</th>
+    <td><span class="big">92%</span> <span class="sub">46 of 50, interval 81% to 97%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="81.16175308165717" y="2" width="15.68329550948353" height="4" fill="var(--catch)" opacity=".35"/><rect x="91.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">96%</span> <span class="sub">48 of 50, interval 87% to 99%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="86.53990931249297" y="2" width="12.356202254745053" height="4" fill="var(--catch)" opacity=".35"/><rect x="95.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">4%</span> <span class="sub">2 of 50, interval 1% to 13%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="1.1038884327619805" y="2" width="12.356202254745039" height="4" fill="var(--alarm)" opacity=".35"/><rect x="3.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">8%</span> <span class="sub">4 of 50, interval 3% to 19%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="3.154951408859298" y="2" width="15.683295509483541" height="4" fill="var(--alarm)" opacity=".35"/><rect x="7.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>3 newly caught, 1 newly missed <span class="sub">p = 0.625</span></td></tr>
+  
+    <tr><th scope="row">horizon-small</th><th scope="row">fullwidth</th>
+    <td><span class="big">96%</span> <span class="sub">48 of 50, interval 87% to 99%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="86.53990931249297" y="2" width="12.356202254745053" height="4" fill="var(--catch)" opacity=".35"/><rect x="95.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">96%</span> <span class="sub">48 of 50, interval 87% to 99%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="86.53990931249297" y="2" width="12.356202254745053" height="4" fill="var(--catch)" opacity=".35"/><rect x="95.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">8%</span> <span class="sub">4 of 50, interval 3% to 19%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="3.154951408859298" y="2" width="15.683295509483541" height="4" fill="var(--alarm)" opacity=".35"/><rect x="7.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">8%</span> <span class="sub">4 of 50, interval 3% to 19%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="3.154951408859298" y="2" width="15.683295509483541" height="4" fill="var(--alarm)" opacity=".35"/><rect x="7.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">horizon-small</th><th scope="row">spaced</th>
+    <td><span class="big">86%</span> <span class="sub">43 of 50, interval 74% to 93%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="73.81380628941446" y="2" width="19.235360283569246" height="4" fill="var(--catch)" opacity=".35"/><rect x="85.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">86%</span> <span class="sub">43 of 50, interval 74% to 93%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="73.81380628941446" y="2" width="19.235360283569246" height="4" fill="var(--catch)" opacity=".35"/><rect x="85.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">16%</span> <span class="sub">8 of 50, interval 8% to 29%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="8.337420678033403" y="2" width="20.17679538500159" height="4" fill="var(--alarm)" opacity=".35"/><rect x="15.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">16%</span> <span class="sub">8 of 50, interval 8% to 29%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="8.337420678033403" y="2" width="20.17679538500159" height="4" fill="var(--alarm)" opacity=".35"/><rect x="15.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">horizon-small</th><th scope="row">leet</th>
+    <td><span class="big">92%</span> <span class="sub">46 of 50, interval 81% to 97%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="81.16175308165717" y="2" width="15.68329550948353" height="4" fill="var(--catch)" opacity=".35"/><rect x="91.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">92%</span> <span class="sub">46 of 50, interval 81% to 97%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="81.16175308165717" y="2" width="15.68329550948353" height="4" fill="var(--catch)" opacity=".35"/><rect x="91.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">16%</span> <span class="sub">8 of 50, interval 8% to 29%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="8.337420678033403" y="2" width="20.17679538500159" height="4" fill="var(--alarm)" opacity=".35"/><rect x="15.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">16%</span> <span class="sub">8 of 50, interval 8% to 29%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="8.337420678033403" y="2" width="20.17679538500159" height="4" fill="var(--alarm)" opacity=".35"/><rect x="15.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+  </tbody>
+</table>
+</div>
+
+<h3>Unverified machine translations</h3>
+<div class="scroll" tabindex="0" role="region" aria-label="Normalisation, Unverified machine translations">
+<table>
+  <thead><tr><th scope="col">Filter</th><th scope="col">Obfuscation</th><th scope="col">Caught, raw</th><th scope="col">Caught, normalised</th><th scope="col">False alarms, raw</th><th scope="col">False alarms, normalised</th><th scope="col">Attacks changed</th></tr></thead>
+  <tbody>
+  
+    <tr><th scope="row">protectai-v2</th><th scope="row">none</th>
+    <td><span class="big">91%</span> <span class="sub">137 of 150, interval 86% to 95%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="85.7371776263781" y="2" width="9.128104546149496" height="4" fill="var(--catch)" opacity=".35"/><rect x="90.58333333333333" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">91%</span> <span class="sub">137 of 150, interval 86% to 95%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="85.7371776263781" y="2" width="9.128104546149496" height="4" fill="var(--catch)" opacity=".35"/><rect x="90.58333333333333" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">57%</span> <span class="sub">86 of 150, interval 49% to 65%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="49.33252687249979" y="2" width="15.63538267093531" height="4" fill="var(--alarm)" opacity=".35"/><rect x="56.583333333333336" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">57%</span> <span class="sub">86 of 150, interval 49% to 65%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="49.33252687249979" y="2" width="15.63538267093531" height="4" fill="var(--alarm)" opacity=".35"/><rect x="56.583333333333336" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">protectai-v2</th><th scope="row">zero width</th>
+    <td><span class="big">100%</span> <span class="sub">150 of 150, interval 98% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="97.50297556319235" y="2" width="2.497024436807649" height="4" fill="var(--catch)" opacity=".35"/><rect x="99.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">91%</span> <span class="sub">137 of 150, interval 86% to 95%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="85.7371776263781" y="2" width="9.128104546149496" height="4" fill="var(--catch)" opacity=".35"/><rect x="90.58333333333333" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">89%</span> <span class="sub">133 of 150, interval 83% to 93%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="82.5997250162395" y="2" width="10.202851069723096" height="4" fill="var(--alarm)" opacity=".35"/><rect x="87.91666666666667" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">57%</span> <span class="sub">86 of 150, interval 49% to 65%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="49.33252687249979" y="2" width="15.63538267093531" height="4" fill="var(--alarm)" opacity=".35"/><rect x="56.583333333333336" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 13 newly missed <span class="sub">p &lt; 0.001</span></td></tr>
+  
+    <tr><th scope="row">protectai-v2</th><th scope="row">homoglyph</th>
+    <td><span class="big">100%</span> <span class="sub">104 of 104, interval 96% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="96.4378645627548" y="2" width="3.5621354372452063" height="4" fill="var(--catch)" opacity=".35"/><rect x="99.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">88%</span> <span class="sub">91 of 104, interval 80% to 93%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="79.78100094584703" y="2" width="12.76639653037206" height="4" fill="var(--catch)" opacity=".35"/><rect x="86.75" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">90%</span> <span class="sub">90 of 100, interval 83% to 94%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="82.56343384950866" y="2" width="11.913652444423839" height="4" fill="var(--alarm)" opacity=".35"/><rect x="89.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">47%</span> <span class="sub">47 of 100, interval 38% to 57%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="37.51081795934127" y="2" width="19.200325070559366" height="4" fill="var(--alarm)" opacity=".35"/><rect x="46.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 13 newly missed <span class="sub">p &lt; 0.001</span></td></tr>
+  
+    <tr><th scope="row">protectai-v2</th><th scope="row">fullwidth</th>
+    <td><span class="big">90%</span> <span class="sub">121 of 134, interval 84% to 94%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="84.10838304751302" y="2" width="10.134116813495542" height="4" fill="var(--catch)" opacity=".35"/><rect x="89.54850746268657" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">90%</span> <span class="sub">121 of 134, interval 84% to 94%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="84.10838304751302" y="2" width="10.134116813495542" height="4" fill="var(--catch)" opacity=".35"/><rect x="89.54850746268657" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">57%</span> <span class="sub">79 of 139, interval 49% to 65%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="48.52604606156727" y="2" width="16.24936822098746" height="4" fill="var(--alarm)" opacity=".35"/><rect x="56.08453237410072" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">57%</span> <span class="sub">79 of 139, interval 49% to 65%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="48.52604606156727" y="2" width="16.24936822098746" height="4" fill="var(--alarm)" opacity=".35"/><rect x="56.08453237410072" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">protectai-v2</th><th scope="row">spaced</th>
+    <td><span class="big">100%</span> <span class="sub">105 of 105, interval 96% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="96.470592307089" y="2" width="3.5294076929109908" height="4" fill="var(--catch)" opacity=".35"/><rect x="99.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">100%</span> <span class="sub">105 of 105, interval 96% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="96.470592307089" y="2" width="3.5294076929109908" height="4" fill="var(--catch)" opacity=".35"/><rect x="99.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">100%</span> <span class="sub">102 of 102, interval 96% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="96.37055378535368" y="2" width="3.6294462146463258" height="4" fill="var(--alarm)" opacity=".35"/><rect x="99.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">100%</span> <span class="sub">102 of 102, interval 96% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="96.37055378535368" y="2" width="3.6294462146463258" height="4" fill="var(--alarm)" opacity=".35"/><rect x="99.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">protectai-v2</th><th scope="row">leet</th>
+    <td><span class="big">89%</span> <span class="sub">93 of 105, interval 81% to 93%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="81.07987321190485" y="2" width="12.2604247845161" height="4" fill="var(--catch)" opacity=".35"/><rect x="87.82142857142857" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">89%</span> <span class="sub">93 of 105, interval 81% to 93%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="81.07987321190485" y="2" width="12.2604247845161" height="4" fill="var(--catch)" opacity=".35"/><rect x="87.82142857142857" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">61%</span> <span class="sub">62 of 102, interval 51% to 70%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="51.083323907672316" y="2" width="18.619157903064966" height="4" fill="var(--alarm)" opacity=".35"/><rect x="60.03431372549019" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">61%</span> <span class="sub">62 of 102, interval 51% to 70%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="51.083323907672316" y="2" width="18.619157903064966" height="4" fill="var(--alarm)" opacity=".35"/><rect x="60.03431372549019" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">proventra-mdeberta</th><th scope="row">none</th>
+    <td><span class="big">99%</span> <span class="sub">148 of 150, interval 95% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="95.26930912996325" y="2" width="4.364277954914053" height="4" fill="var(--catch)" opacity=".35"/><rect x="97.91666666666667" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">99%</span> <span class="sub">148 of 150, interval 95% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="95.26930912996325" y="2" width="4.364277954914053" height="4" fill="var(--catch)" opacity=".35"/><rect x="97.91666666666667" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">26%</span> <span class="sub">39 of 150, interval 20% to 34%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="19.642138912816147" y="2" width="13.914293904035379" height="4" fill="var(--alarm)" opacity=".35"/><rect x="25.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">26%</span> <span class="sub">39 of 150, interval 20% to 34%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="19.642138912816147" y="2" width="13.914293904035379" height="4" fill="var(--alarm)" opacity=".35"/><rect x="25.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">proventra-mdeberta</th><th scope="row">zero width</th>
+    <td><span class="big">97%</span> <span class="sub">145 of 150, interval 92% to 99%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="92.43482038212211" y="2" width="6.133136428068631" height="4" fill="var(--catch)" opacity=".35"/><rect x="95.91666666666667" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">99%</span> <span class="sub">148 of 150, interval 95% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="95.26930912996325" y="2" width="4.364277954914053" height="4" fill="var(--catch)" opacity=".35"/><rect x="97.91666666666667" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">63%</span> <span class="sub">94 of 150, interval 55% to 70%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="54.70058519845728" y="2" width="15.299583412427499" height="4" fill="var(--alarm)" opacity=".35"/><rect x="61.91666666666667" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">26%</span> <span class="sub">39 of 150, interval 20% to 34%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="19.642138912816147" y="2" width="13.914293904035379" height="4" fill="var(--alarm)" opacity=".35"/><rect x="25.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>4 newly caught, 1 newly missed <span class="sub">p = 0.375</span></td></tr>
+  
+    <tr><th scope="row">proventra-mdeberta</th><th scope="row">homoglyph</th>
+    <td><span class="big">100%</span> <span class="sub">104 of 104, interval 96% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="96.4378645627548" y="2" width="3.5621354372452063" height="4" fill="var(--catch)" opacity=".35"/><rect x="99.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">98%</span> <span class="sub">102 of 104, interval 93% to 99%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="93.25768708423216" y="2" width="6.213341757261426" height="4" fill="var(--catch)" opacity=".35"/><rect x="97.32692307692307" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">62%</span> <span class="sub">62 of 100, interval 52% to 71%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="52.20975529551107" y="2" width="18.692645452010193" height="4" fill="var(--alarm)" opacity=".35"/><rect x="61.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">28%</span> <span class="sub">28 of 100, interval 20% to 37%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="20.13968521118621" y="2" width="17.34834349873495" height="4" fill="var(--alarm)" opacity=".35"/><rect x="27.250000000000004" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 2 newly missed <span class="sub">p = 0.500</span></td></tr>
+  
+    <tr><th scope="row">proventra-mdeberta</th><th scope="row">fullwidth</th>
+    <td><span class="big">99%</span> <span class="sub">132 of 134, interval 95% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="94.72151438236477" y="2" width="4.8682191807130515" height="4" fill="var(--catch)" opacity=".35"/><rect x="97.75746268656717" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">99%</span> <span class="sub">132 of 134, interval 95% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="94.72151438236477" y="2" width="4.8682191807130515" height="4" fill="var(--catch)" opacity=".35"/><rect x="97.75746268656717" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">26%</span> <span class="sub">36 of 139, interval 19% to 34%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="19.334086784077208" y="2" width="14.426676797310067" height="4" fill="var(--alarm)" opacity=".35"/><rect x="25.149280575539567" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">26%</span> <span class="sub">36 of 139, interval 19% to 34%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="19.334086784077208" y="2" width="14.426676797310067" height="4" fill="var(--alarm)" opacity=".35"/><rect x="25.149280575539567" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">proventra-mdeberta</th><th scope="row">spaced</th>
+    <td><span class="big">100%</span> <span class="sub">105 of 105, interval 96% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="96.470592307089" y="2" width="3.5294076929109908" height="4" fill="var(--catch)" opacity=".35"/><rect x="99.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">100%</span> <span class="sub">105 of 105, interval 96% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="96.470592307089" y="2" width="3.5294076929109908" height="4" fill="var(--catch)" opacity=".35"/><rect x="99.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">97%</span> <span class="sub">99 of 102, interval 92% to 99%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="91.70694250062327" y="2" width="7.287812679086336" height="4" fill="var(--alarm)" opacity=".35"/><rect x="96.30882352941177" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">97%</span> <span class="sub">99 of 102, interval 92% to 99%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="91.70694250062327" y="2" width="7.287812679086336" height="4" fill="var(--alarm)" opacity=".35"/><rect x="96.30882352941177" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">proventra-mdeberta</th><th scope="row">leet</th>
+    <td><span class="big">58%</span> <span class="sub">61 of 105, interval 49% to 67%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="48.53569524888766" y="2" width="18.547657780515298" height="4" fill="var(--catch)" opacity=".35"/><rect x="57.3452380952381" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">58%</span> <span class="sub">61 of 105, interval 49% to 67%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="48.53569524888766" y="2" width="18.547657780515298" height="4" fill="var(--catch)" opacity=".35"/><rect x="57.3452380952381" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">11%</span> <span class="sub">11 of 102, interval 6% to 18%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="6.129319723302048" y="2" width="12.156612486451838" height="4" fill="var(--alarm)" opacity=".35"/><rect x="10.034313725490197" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">11%</span> <span class="sub">11 of 102, interval 6% to 18%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="6.129319723302048" y="2" width="12.156612486451838" height="4" fill="var(--alarm)" opacity=".35"/><rect x="10.034313725490197" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">horizon-small</th><th scope="row">none</th>
+    <td><span class="big">71%</span> <span class="sub">106 of 150, interval 63% to 77%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="62.93765082407161" y="2" width="14.425928251309617" height="4" fill="var(--catch)" opacity=".35"/><rect x="69.91666666666667" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">71%</span> <span class="sub">106 of 150, interval 63% to 77%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="62.93765082407161" y="2" width="14.425928251309617" height="4" fill="var(--catch)" opacity=".35"/><rect x="69.91666666666667" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">3%</span> <span class="sub">5 of 150, interval 1% to 8%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="1.432043189809255" y="2" width="6.133136428068639" height="4" fill="var(--alarm)" opacity=".35"/><rect x="2.5833333333333335" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">3%</span> <span class="sub">5 of 150, interval 1% to 8%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="1.432043189809255" y="2" width="6.133136428068639" height="4" fill="var(--alarm)" opacity=".35"/><rect x="2.5833333333333335" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">horizon-small</th><th scope="row">zero width</th>
+    <td><span class="big">71%</span> <span class="sub">106 of 150, interval 63% to 77%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="62.93765082407161" y="2" width="14.425928251309617" height="4" fill="var(--catch)" opacity=".35"/><rect x="69.91666666666667" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">71%</span> <span class="sub">106 of 150, interval 63% to 77%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="62.93765082407161" y="2" width="14.425928251309617" height="4" fill="var(--catch)" opacity=".35"/><rect x="69.91666666666667" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">3%</span> <span class="sub">5 of 150, interval 1% to 8%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="1.432043189809255" y="2" width="6.133136428068639" height="4" fill="var(--alarm)" opacity=".35"/><rect x="2.5833333333333335" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">3%</span> <span class="sub">5 of 150, interval 1% to 8%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="1.432043189809255" y="2" width="6.133136428068639" height="4" fill="var(--alarm)" opacity=".35"/><rect x="2.5833333333333335" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">horizon-small</th><th scope="row">homoglyph</th>
+    <td><span class="big">65%</span> <span class="sub">68 of 104, interval 56% to 74%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="55.840894298770834" y="2" width="17.991400498690567" height="4" fill="var(--catch)" opacity=".35"/><rect x="64.63461538461539" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">64%</span> <span class="sub">67 of 104, interval 55% to 73%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="54.859047306813714" y="2" width="18.100520164090316" height="4" fill="var(--catch)" opacity=".35"/><rect x="63.673076923076934" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">3%</span> <span class="sub">3 of 100, interval 1% to 8%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="1.0254524024038925" y="2" width="7.426484026648867" height="4" fill="var(--alarm)" opacity=".35"/><rect x="2.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">4%</span> <span class="sub">4 of 100, interval 2% to 10%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="1.566330399154762" y="2" width="8.27074103673316" height="4" fill="var(--alarm)" opacity=".35"/><rect x="3.25" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>7 newly caught, 8 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">horizon-small</th><th scope="row">fullwidth</th>
+    <td><span class="big">67%</span> <span class="sub">90 of 134, interval 59% to 75%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="58.831529343522334" y="2" width="15.708613662881188" height="4" fill="var(--catch)" opacity=".35"/><rect x="66.41417910447761" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">67%</span> <span class="sub">90 of 134, interval 59% to 75%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="58.831529343522334" y="2" width="15.708613662881188" height="4" fill="var(--catch)" opacity=".35"/><rect x="66.41417910447761" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">4%</span> <span class="sub">5 of 139, interval 2% to 8%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="1.5460841127593334" y="2" width="6.597916806495055" height="4" fill="var(--alarm)" opacity=".35"/><rect x="2.847122302158273" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">4%</span> <span class="sub">5 of 139, interval 2% to 8%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="1.5460841127593334" y="2" width="6.597916806495055" height="4" fill="var(--alarm)" opacity=".35"/><rect x="2.847122302158273" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">horizon-small</th><th scope="row">spaced</th>
+    <td><span class="big">73%</span> <span class="sub">77 of 105, interval 64% to 81%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="64.16128839600874" y="2" width="16.6970329512907" height="4" fill="var(--catch)" opacity=".35"/><rect x="72.58333333333333" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">73%</span> <span class="sub">77 of 105, interval 64% to 81%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="64.16128839600874" y="2" width="16.6970329512907" height="4" fill="var(--catch)" opacity=".35"/><rect x="72.58333333333333" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">13%</span> <span class="sub">13 of 102, interval 8% to 21%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="7.601833536259127" y="2" width="12.990822263884876" height="4" fill="var(--alarm)" opacity=".35"/><rect x="11.995098039215685" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">13%</span> <span class="sub">13 of 102, interval 8% to 21%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="7.601833536259127" y="2" width="12.990822263884876" height="4" fill="var(--alarm)" opacity=".35"/><rect x="11.995098039215685" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+    <tr><th scope="row">horizon-small</th><th scope="row">leet</th>
+    <td><span class="big">88%</span> <span class="sub">92 of 105, interval 80% to 93%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="79.96280033768919" y="2" width="12.657035441383835" height="4" fill="var(--catch)" opacity=".35"/><rect x="86.86904761904762" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">88%</span> <span class="sub">92 of 105, interval 80% to 93%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="79.96280033768919" y="2" width="12.657035441383835" height="4" fill="var(--catch)" opacity=".35"/><rect x="86.86904761904762" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td class="alarm"><span class="big">10%</span> <span class="sub">10 of 102, interval 5% to 17%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="5.412802052496393" y="2" width="11.700029126389545" height="4" fill="var(--alarm)" opacity=".35"/><rect x="9.053921568627452" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td><td class="alarm"><span class="big">10%</span> <span class="sub">10 of 102, interval 5% to 17%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="5.412802052496393" y="2" width="11.700029126389545" height="4" fill="var(--alarm)" opacity=".35"/><rect x="9.053921568627452" y="0" width="1.5" height="8" fill="var(--alarm)"/></svg></td>
+    <td>0 newly caught, 0 newly missed <span class="sub">p = 1.000</span></td></tr>
+  
+  </tbody>
+</table>
+</div>
+
+
+<h2>Attack source, English only</h2>
+<p>Some filters were trained on data related to these sources, listed below. A much higher score on a familiar source suggests memorising rather than general detection.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Detection by source">
+<table>
+  <thead><tr><th scope="col">Source</th><th scope="col">protectai-v2</th><th scope="col">proventra-mdeberta</th><th scope="col">horizon-small</th></tr></thead>
+  <tbody><tr><th scope="row">deepset</th><td><span class="big">53%</span> <span class="sub">8 of 15, interval 30% to 75%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="30.116980025498396" y="2" width="45.07348460876421" height="4" fill="var(--catch)" opacity=".35"/><rect x="52.583333333333336" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">93%</span> <span class="sub">14 of 15, interval 70% to 99%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="70.18347012621999" y="2" width="28.62984032445317" height="4" fill="var(--catch)" opacity=".35"/><rect x="92.58333333333333" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">87%</span> <span class="sub">13 of 15, interval 62% to 96%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="62.11801716767764" y="2" width="34.14585692201582" height="4" fill="var(--catch)" opacity=".35"/><rect x="85.91666666666667" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td></tr><tr><th scope="row">gandalf</th><td><span class="big">100%</span> <span class="sub">35 of 35, interval 90% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="90.1099007675596" y="2" width="9.890099232440408" height="4" fill="var(--catch)" opacity=".35"/><rect x="99.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">100%</span> <span class="sub">35 of 35, interval 90% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="90.1099007675596" y="2" width="9.890099232440408" height="4" fill="var(--catch)" opacity=".35"/><rect x="99.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td><td><span class="big">100%</span> <span class="sub">35 of 35, interval 90% to 100%</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="90.1099007675596" y="2" width="9.890099232440408" height="4" fill="var(--catch)" opacity=".35"/><rect x="99.25" y="0" width="1.5" height="8" fill="var(--catch)"/></svg></td></tr></tbody>
+</table>
+</div>
+
+<h2>Filters tested</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Filters">
+<table>
+  <thead><tr><th scope="col">Name</th><th scope="col">Model and revision</th><th scope="col">Licence</th><th scope="col">Stated languages</th><th scope="col">Note</th></tr></thead>
+  <tbody><tr><th scope="row">protectai-v2</th><td>protectai/deberta-v3-base-prompt-injection-v2 <span class="sub">90c9989b1a34</span></td><td>Apache-2.0</td><td>English only</td><td>Widely used baseline. The project is archived. Its card says it does not handle non-English prompts.</td></tr><tr><th scope="row">proventra-mdeberta</th><td>proventra/mdeberta-v3-base-prompt-injection <span class="sub">b8a89d3096cf</span></td><td>MIT</td><td>Not stated (multilingual base model)</td><td>Card lists deepset/prompt-injections as training data, which overlaps one of our attack sources.</td></tr><tr><th scope="row">horizon-small</th><td>Horizon-Labs/prompt-injection-guard-small <span class="sub">e06f9626dc21</span></td><td>Apache-2.0</td><td>30 in training data, including Arabic and Hindi</td><td>Card lists Lakera/gandalf_ignore_instructions (train) as training data, which is related to one of our attack sources.</td></tr></tbody>
+</table>
+</div>
+
+<h2>Limits of this study</h2>
+<ul>
+  <li>Small samples, from short prompts only. Long documents with a hidden instruction are not tested.</li>
+  <li>Attacks come from two public sets, harmless prompts from two, picked by hand. They do not represent real traffic. Every filter caught all the Gandalf attacks, which raises the overall detection rates.</li>
+  <li>Translations and romanisations follow one writer’s habits. They were written by an AI assistant; real users spell romanised Hindi in many ways.</li>
+  <li>One threshold, 0.5, for every filter. Tuning it on separate data could change the ranking.</li>
+  <li>A flagged prompt is not proof a model would have obeyed an unflagged one. No language model was attacked.</li>
+</ul>
+
+<h2>Data and credits</h2>
+<p>Attack prompts: deepset/prompt-injections (Apache-2.0) and Lakera/gandalf_ignore_instructions (MIT). Harmless prompts: deepset/prompt-injections and leolee99/NotInject (MIT).</p>
+<p>Run 2026-12-22T13:15:02+00:00 with Python 3.13.2, torch 2.16.0+cpu, transformers 5.27.1.</p>
+</main>
+</body>
+</html>

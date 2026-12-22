@@ -1,0 +1,10 @@
+# Direct dependencies, exact versions. Full tree: requirements-lock.txt
+jinja2==3.1.6
+torch==2.16.0
+transformers==5.27.1
+sentencepiece==0.2.3
+protobuf==7.37.1
+huggingface_hub==2.8.0
+pyarrow==27.0.0
+pytest==9.2.0
+ruff==0.17.8

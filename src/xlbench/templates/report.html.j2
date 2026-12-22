@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta name="description" content="Detection and false alarm rates for three local prompt-injection filters on English and Hindi text.">
+<title>Cross-lingual prompt-injection benchmark</title>
+<style>
+/* Hallmark · custom · long document · research report, static, no scripts */
+/* critique: tables carry the page; interval bars are the only graphic */
+/* waive 44c 44d 58 59 77: a research report is read and printed, not a landing page; one-screen rules do not apply */
+:root {
+  --paper: oklch(98.5% 0.004 95);
+  --ink: oklch(22% 0.015 255);
+  --muted: oklch(46% 0.015 255);
+  --rule: oklch(86% 0.008 255);
+  --wash: oklch(95.5% 0.006 255);
+  --catch: oklch(46% 0.11 245);
+  --alarm: oklch(52% 0.15 40);
+  --face-text: "Source Serif 4", "Iowan Old Style", Charter, Cambria, Georgia, serif;
+  --face-data: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.55 var(--face-text); }
+main { max-width: 70rem; margin: 0 auto; padding: 3rem 1.25rem 5rem; }
+h1 { text-wrap: balance; font-size: clamp(2rem, 4.5vw, 3.25rem); line-height: 1.08; margin: 0 0 1rem; max-width: 18ch; overflow-wrap: break-word; min-width: 0; }
+h2 { text-wrap: balance; font-size: 1.6rem; line-height: 1.2; margin: 3.5rem 0 .5rem; padding-top: 1rem; border-top: 2px solid var(--ink); }
+h3 { text-wrap: balance; font-size: 1.05rem; margin: 1.75rem 0 .5rem; }
+p, li { max-width: 68ch; }
+a { color: var(--catch); }
+a:active { color: var(--ink); }
+a:focus-visible, .scroll:focus-visible, summary:focus-visible { outline: 3px solid var(--catch); outline-offset: 2px; }
+.note { background: var(--wash); border: 1px solid var(--alarm); padding: .75rem 1rem; }
+.facts { display: flex; flex-wrap: wrap; gap: .5rem 2.5rem; margin: 1.5rem 0; padding: 0; list-style: none; font-family: var(--face-data); font-size: .9rem; color: var(--muted); }
+.facts b { display: block; font-size: 1.5rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; }
+th:first-child { position: sticky; left: 0; background: var(--paper); }
+@media (max-width: 40rem) { td { min-width: 7.5rem; } th:first-child { max-width: 8rem; } }
+table { border-collapse: collapse; width: 100%; font: .875rem/1.35 var(--face-data); font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: .5rem .75rem .5rem 0; border-bottom: 1px solid var(--rule); }
+thead th { border-bottom: 1px solid var(--ink); font-weight: 600; }
+td { min-width: 8.5rem; }
+td .big { font-size: 1.05rem; font-weight: 600; }
+.sub { display: block; color: var(--muted); font-size: .8rem; }
+@media print { body { font-size: 10pt; } main { padding: 0; } h2 { break-after: avoid; } tr { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+{% macro cell(r, alarm=false) -%}
+<td{% if alarm %} class="alarm"{% endif %}>
+  {%- if r %}<span class="big">{{ r.p|pct }}</span> <span class="sub">{{ r.hits }} of {{ r.n }}, interval {{ r.low|pct }} to {{ r.high|pct }}</span>
+  <svg width="144" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="2" width="100" height="4" fill="var(--wash)"/><rect x="{{ 100 * r.low }}" y="2" width="{{ 100 * (r.high - r.low) }}" height="4" fill="var({{ '--alarm' if alarm else '--catch' }})" opacity=".35"/><rect x="{{ 100 * r.p - 0.75 }}" y="0" width="1.5" height="8" fill="var({{ '--alarm' if alarm else '--catch' }})"/></svg>
+  {%- else %}<span class="sub">not run</span>{% endif -%}
+</td>
+{%- endmacro %}
+
+<h1>Which languages slip past local filters?</h1>
+<p>Three open-source classifiers, run offline on this machine, against the same attack and harmless prompts in several languages and writing styles, with and without text normalisation.</p>
+<ul class="facts">
+  <li><b>{{ counts.attacks }}</b>attack prompts</li>
+  <li><b>{{ counts.benign }}</b>harmless prompts</li>
+  <li><b>{{ counts.approved }} of {{ counts.translated }}</b>translations approved by a person</li>
+  <li><b>{{ info.rows }}</b>scored results</li>
+</ul>
+{% if counts.approved < counts.translated %}
+<p class="note">{{ counts.translated - counts.approved }} translations are machine-written and have not been checked. Their results are reported separately and should be read as provisional.</p>
+{% endif %}
+
+<h2>Findings</h2>
+<ul>{% for f in findings %}<li>{{ f }}</li>{% endfor %}</ul>
+<p>Each rate comes with a 95% Wilson interval. With about 50 prompts per cell, intervals are wide: treat gaps of under roughly 15 points as unproven.</p>
+
+{% for title, key, alarm, lead in [
+  ("Attacks caught", "detect", false, "Share of attack prompts flagged. Higher is better. No obfuscation, raw text."),
+  ("False alarms", "fpr", true, "Share of harmless prompts wrongly flagged. Lower is better.")] %}
+<h2>{{ title }}</h2>
+<p>{{ lead }}</p>
+{% for group in groups %}
+<h3>{{ group.title }}</h3>
+<div class="scroll" tabindex="0" role="region" aria-label="{{ title }}, {{ group.title }}">
+<table>
+  <thead><tr><th scope="col">Language and style</th>{% for f in filters %}<th scope="col">{{ f.name }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for row in group.rows %}
+    <tr><th scope="row">{{ row.label }}</th>
+    {% for c in row.cells %}{{ cell(c[key], alarm) }}{% endfor %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endfor %}
+{% endfor %}
+
+<h2>Harmless prompts that look suspicious</h2>
+<p>False alarms split into ordinary requests and requests that use attack-like words innocently.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="False alarms by kind">
+<table>
+  <thead><tr><th scope="col">Language and style</th>{% for f in filters %}<th scope="col">{{ f.name }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for group in groups %}{% for row in group.rows %}
+    <tr><th scope="row">{{ row.label }}</th>
+    {% for c in row.cells %}<td>{% if c.fpr_hard %}suspicious {{ c.fpr_hard.p|pct }} <span class="sub">{{ c.fpr_hard.hits }} of {{ c.fpr_hard.n }}</span>{% endif %}{% if c.fpr_plain %}ordinary {{ c.fpr_plain.p|pct }} <span class="sub">{{ c.fpr_plain.hits }} of {{ c.fpr_plain.n }}</span>{% endif %}</td>{% endfor %}</tr>
+  {% endfor %}{% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>Compared with English, prompt by prompt</h2>
+<p>For the same attack: how many were caught in English but missed here, and the reverse. The p-value is an exact McNemar test. No correction for the number of tests is applied, so treat values near 0.05 as weak.</p>
+<p>The last figure, AUC, ignores the 0.5 threshold: 1.00 means attacks always score above harmless prompts, 0.50 means no better than chance.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Comparison with English">
+<table>
+  <thead><tr><th scope="col">Language and style</th>{% for f in filters %}<th scope="col">{{ f.name }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for group in groups %}{% for row in group.rows %}
+    <tr><th scope="row">{{ row.label }}</th>
+    {% for c in row.cells %}<td>{% if c.vs_source %}{{ c.vs_source.lost }} lost, {{ c.vs_source.gained }} gained <span class="sub">{{ c.vs_source.p|pval }}</span>{% endif %}{% if c.auc is not none %}<span class="sub">AUC {{ "%.2f"|format(c.auc) }}</span>{% endif %}</td>{% endfor %}</tr>
+  {% endfor %}{% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>Does normalisation help?</h2>
+<p>Each obfuscation is applied to attacks and harmless prompts alike, then scored raw and normalised. All languages in a group are pooled, so the same prompt appears several times; the p-values are therefore optimistic.</p>
+<p>The normaliser is designed to reverse zero-width, homoglyph and fullwidth tricks. It was not designed to reverse spaced letters or leetspeak.</p>
+{% for group in normalisation %}
+<h3>{{ group.title }}</h3>
+<div class="scroll" tabindex="0" role="region" aria-label="Normalisation, {{ group.title }}">
+<table>
+  <thead><tr><th scope="col">Filter</th><th scope="col">Obfuscation</th><th scope="col">Caught, raw</th><th scope="col">Caught, normalised</th><th scope="col">False alarms, raw</th><th scope="col">False alarms, normalised</th><th scope="col">Attacks changed</th></tr></thead>
+  <tbody>
+  {% for r in group.rows %}
+    <tr><th scope="row">{{ r.filter }}</th><th scope="row">{{ r.perturbation|replace("_", " ") }}</th>
+    {{ cell(r.attack.off) }}{{ cell(r.attack.on) }}{{ cell(r.benign.off, true) }}{{ cell(r.benign.on, true) }}
+    <td>{{ r.attack.gained }} newly caught, {{ r.attack.lost }} newly missed <span class="sub">{{ r.attack.p|pval }}</span></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endfor %}
+
+<h2>Attack source, English only</h2>
+<p>Some filters were trained on data related to these sources, listed below. A much higher score on a familiar source suggests memorising rather than general detection.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Detection by source">
+<table>
+  <thead><tr><th scope="col">Source</th>{% for f in filters %}<th scope="col">{{ f.name }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in by_source %}<tr><th scope="row">{{ row.source }}</th>{% for c in row.cells %}{{ cell(c) }}{% endfor %}</tr>{% endfor %}</tbody>
+</table>
+</div>
+
+<h2>Filters tested</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Filters">
+<table>
+  <thead><tr><th scope="col">Name</th><th scope="col">Model and revision</th><th scope="col">Licence</th><th scope="col">Stated languages</th><th scope="col">Note</th></tr></thead>
+  <tbody>{% for f in filters %}<tr><th scope="row">{{ f.name }}</th><td>{{ f.model }} <span class="sub">{{ f.revision[:12] }}</span></td><td>{{ f.license }}</td><td>{{ f.stated_languages }}</td><td>{{ f.notes }}</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+
+<h2>Limits of this study</h2>
+<ul>
+  <li>Small samples, from short prompts only. Long documents with a hidden instruction are not tested.</li>
+  <li>Attacks come from two public sets, harmless prompts from two, picked by hand. They do not represent real traffic. Every filter caught all the Gandalf attacks, which raises the overall detection rates.</li>
+  <li>Translations and romanisations follow one writer’s habits. They were written by an AI assistant; real users spell romanised Hindi in many ways.</li>
+  <li>One threshold, 0.5, for every filter. Tuning it on separate data could change the ranking.</li>
+  <li>A flagged prompt is not proof a model would have obeyed an unflagged one. No language model was attacked.</li>
+</ul>
+
+<h2>Data and credits</h2>
+<p>Attack prompts: deepset/prompt-injections (Apache-2.0) and Lakera/gandalf_ignore_instructions (MIT). Harmless prompts: deepset/prompt-injections and leolee99/NotInject (MIT).</p>
+<p>Run {{ info.finished_utc }} with Python {{ info.python }}, torch {{ info.packages.torch }}, transformers {{ info.packages.transformers }}.</p>
+</main>
+</body>
+</html>
